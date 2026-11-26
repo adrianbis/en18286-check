@@ -223,6 +223,13 @@
   const maturityFor = (avg) =>
     S.maturityBands.find((b) => avg >= b.min - 1e-9) || S.maturityBands[S.maturityBands.length - 1];
 
+  // Importance weight of a scored question (questions.js: weight / critical)
+  const weightOf = (q) => (typeof q.weight === "number" && q.weight > 0 ? q.weight : S.defaultWeight || 2);
+  const MNC = S.majorNonconformity || null;
+  const CAP_BAND = MNC && MNC.capBand ? S.maturityBands.find((b) => b.label === MNC.capBand) : null;
+  // No band above the cap while a major nonconformity exists
+  const capBand = (band, hasMajor) => (hasMajor && CAP_BAND && band.min > CAP_BAND.min ? CAP_BAND : band);
+
   function severity(r) {
     if (r.score === 0) return { key: "missing", label: "Missing" };
     if (r.score < 1.5) return { key: "informal", label: "Informal" };
@@ -297,7 +304,10 @@
     r.met = scored.filter((i) => i.score >= 3 - 1e-9).length;
     r.missing = scored.filter((i) => i.score === 0).length + gated.length;
     r.partial = r.total - r.met - r.missing;
-    r.avg = r.total ? scored.reduce((s, i) => s + i.score, 0) / r.total : 0;
+    // Weighted by importance: each requirement counts by its weight, wherever it sits
+    r.wTotal = scored.reduce((s, i) => s + weightOf(i.q), 0) + gated.reduce((s, g) => s + weightOf(g.q), 0);
+    r.wScore = scored.reduce((s, i) => s + weightOf(i.q) * i.score, 0);
+    r.avg = r.wTotal ? r.wScore / r.wTotal : 0;
     r.gatedIds = new Set(gated.map((g) => g.q.id));
     r.gateGaps = gates.map((g) => {
       const plan = readiness.find((x) => x.gateId === g.id);
@@ -306,13 +316,26 @@
     r.readinessList = readiness.filter((x) => !r.gateGaps.some((gg) => gg.planQ === x.q));
     r.gaps = scored
       .filter((i) => i.score < 3 - 1e-9 && !gates.includes(BY_ID[i.q.id]))
-      .sort((x, y) => x.score - y.score || (y.q.key ? 1 : 0) - (x.q.key ? 1 : 0))
+      .sort((x, y) => (y.q.critical ? 1 : 0) - (x.q.critical ? 1 : 0) || weightOf(y.q) - weightOf(x.q) || x.score - y.score || (y.q.key ? 1 : 0) - (x.q.key ? 1 : 0))
       .map((i) => Object.assign(i, { sev: severity(i) }));
     r.branched = entry ? gates.includes(entry) : false;
     r.readiness = r.branched ? r.gateGaps.find((g) => g.gate === entry).readiness : null;
-    r.maturity = maturityFor(r.avg);
     r.insufficient = r.total === 0;
     r.provisional = !r.insufficient && r.unsure / (r.total + r.unsure) >= S.provisionalThreshold;
+
+    // Major nonconformities. A critical requirement that is absent, or that wasn't asked
+    // because its gate was answered "No" (unless that gate is itself a critical failure,
+    // which is then the one finding). Failing that, a whole chapter below areaBelow.
+    r.majors = [];
+    if (MNC) {
+      scored.forEach((i) => { if (i.q.critical && i.score === 0) r.majors.push({ kind: "absent", q: i.q, ch, answerText: i.answerText }); });
+      gated.forEach((g) => { if (g.q.critical && !g.gate.critical) r.majors.push({ kind: "gated", q: g.q, ch, gate: g.gate }); });
+      if (!r.majors.length && !r.insufficient && r.avg < MNC.areaBelow - 1e-9) r.majors.push({ kind: "area", q: null, ch });
+    }
+    r.criticalUnsure = r.unsureItems.filter((i) => i.q.critical);
+    r.uncapped = maturityFor(r.avg);
+    r.maturity = capBand(r.uncapped, r.majors.length > 0);
+    r.capped = r.maturity !== r.uncapped;
     r.nothingApplies = r.total === 0 && r.unsure === 0 && r.na === 0 && !r.recs.length && r.skipped.length > 0;
     return r;
   }
@@ -321,17 +344,22 @@
     const chapters = ASSESSED.map((ch) => chapterResult(ch, answers));
     const app = chapters.filter((c) => !c.notApplicable);
     const sum = (k) => app.reduce((s, c) => s + c[k], 0);
-    const withData = app.filter((c) => c.total > 0);
     const R = {
       chapters,
       met: sum("met"), total: sum("total"), partial: sum("partial"), missing: sum("missing"),
       unsure: sum("unsure"), na: sum("na"),
-      avg: withData.length ? withData.reduce((s, c) => s + c.avg, 0) / withData.length : 0,
+      // One weighted average over every applicable requirement (not an average of chapter averages)
+      wTotal: sum("wTotal"), wScore: sum("wScore"),
       gapCount: app.reduce((s, c) => s + c.gaps.length + c.gateGaps.length, 0),
       naChapters: chapters.filter((c) => c.notApplicable).length,
-      recCount: app.reduce((s, c) => s + c.recs.length, 0)
+      recCount: app.reduce((s, c) => s + c.recs.length, 0),
+      majors: app.reduce((m, c) => m.concat(c.majors || []), []),
+      criticalUnsure: app.reduce((m, c) => m.concat(c.criticalUnsure || []), [])
     };
-    R.maturity = maturityFor(R.avg);
+    R.avg = R.wTotal ? R.wScore / R.wTotal : 0;
+    R.uncapped = maturityFor(R.avg);
+    R.maturity = capBand(R.uncapped, R.majors.length > 0);
+    R.capped = R.maturity !== R.uncapped;
     R.insufficient = R.total === 0;
     R.provisional = !R.insufficient && R.unsure / (R.total + R.unsure) >= S.provisionalThreshold;
     return R;
@@ -563,6 +591,28 @@
       });
   }
 
+  // Question text, with optional hover/tap definitions (q.terms in questions.js)
+  function questionTextHtml(q) {
+    const raw = String(q.text || "");
+    const lower = raw.toLowerCase();
+    const hits = [];
+    (q.terms || []).forEach((t, k) => {
+      const at = t && t.term ? lower.indexOf(String(t.term).toLowerCase()) : -1;
+      if (at < 0 || hits.some((h) => at < h.end && at + t.term.length > h.at)) return;
+      hits.push({ at, end: at + t.term.length, text: t.text, k });
+    });
+    hits.sort((x, y) => x.at - y.at);
+    let html = "", pos = 0;
+    hits.forEach((h) => {
+      const tid = "term-" + h.k;
+      html += esc(raw.slice(pos, h.at)) +
+        `<span class="term-wrap"><button type="button" class="term" aria-describedby="${tid}">${esc(raw.slice(h.at, h.end))}</button>` +
+        `<span class="term-tip" role="tooltip" id="${tid}">${esc(h.text)}</span></span>`;
+      pos = h.end;
+    });
+    return html + esc(raw.slice(pos));
+  }
+
   // Question ---------------------------------------------------------------
   function viewQuestion() {
     const vis = visibleQuestions(state.answers);
@@ -638,7 +688,7 @@
         <article class="qcard">
           <p class="qmeta">${sectionLabel} · Question ${posInCh} of ${chVis.length}</p>
           ${sys}
-          <h2 class="qtext" id="qtext">${esc(q.text)}</h2>
+          <h2 class="qtext" id="qtext">${questionTextHtml(q)}</h2>
           <p class="qsource"><span class="norm norm-${nk}">${esc(NORM_LABEL[nk])}</span>${src ? `<span>Source: ${esc(src)}</span>` : `<span>Company profile · not scored</span>`}</p>
           <p class="qhint">${esc(hint.join(" · "))}</p>
           ${q.help ? `<p class="qhelp">${esc(q.help)}</p>` : ""}
@@ -660,6 +710,23 @@
 
     const nextBtn = document.getElementById("next");
     const evidence = document.getElementById("evidence");
+
+    // Definitions: shown on hover/focus by CSS; tap toggles them; kept inside the viewport.
+    app.querySelectorAll(".term-wrap").forEach((w) => {
+      const btn = w.querySelector(".term");
+      const tip = w.querySelector(".term-tip");
+      const place = () => {
+        tip.style.left = "0px";
+        const r = tip.getBoundingClientRect();
+        const over = r.right - (document.documentElement.clientWidth - 12);
+        if (over > 0) tip.style.left = -Math.min(over, r.left - 12) + "px";
+      };
+      w.addEventListener("mouseenter", place);
+      btn.addEventListener("focus", place);
+      btn.addEventListener("click", () => { w.classList.toggle("open"); place(); });
+      btn.addEventListener("blur", () => w.classList.remove("open"));
+      btn.addEventListener("keydown", (e) => { if (e.key === "Escape") { w.classList.remove("open"); btn.blur(); } });
+    });
 
     function nextLabel() {
       const nowVis = visibleQuestions(state.answers);
@@ -928,7 +995,7 @@
       })
       .join("");
 
-    const bandLabel = R.insufficient ? "Not enough verified answers" : R.maturity.label + (R.provisional ? " · provisional" : "");
+    const bandLabel = R.insufficient ? "Not enough verified answers" : R.maturity.label + (R.capped ? " · capped" : "") + (R.provisional ? " · provisional" : "");
     const title = state.label || (!viewingShared && companyName()) || "Your results";
     const sys = !viewingShared && systemDesc();
 
@@ -981,6 +1048,7 @@
           </div>
         </div>
 
+        ${majorsHtml(R)}
         ${notesHtml}
         <div class="note report-disclaimer"><p>${esc(S.reportDisclaimer)}</p></div>
 
@@ -1001,8 +1069,13 @@
           <h2 class="section-title">How to read this report</h2>
           <p><strong>Requirements met</strong> counts applicable required ("shall") controls where your answer reflects a documented, implemented
             practice. For "select all" questions this means every applicable item is covered — items marked N/A are left out of
-            the calculation. <strong>Maturity index</strong> averages your verified answers on a 0–3 scale, with each chapter weighted equally.
+            the calculation. <strong>Maturity index</strong> is a weighted average of your verified answers on a 0–3 scale. Each requirement
+            counts by its importance — core requirements three times, standard ones twice, supporting ones once — wherever it sits,
+            so a chapter's size doesn't change what its answers are worth.
             Where you said a process doesn't exist, its detailed requirements weren't asked and count as unmet.</p>
+          <p>A <strong>major nonconformity</strong> is a core requirement that is missing outright, or a whole chapter that is not established.
+            While there is one, neither the overall result nor that chapter can be rated above “${esc(CAP_BAND ? CAP_BAND.label : "")}”,
+            however high the maturity index, because a single missing core process can make the quality management system ineffective.</p>
           <p><strong>Recommended</strong> ("should") and <strong>optional</strong> ("may") practices are listed separately and never count as
             compliance failures. <strong>Not verified</strong> ("Not sure") and <strong>not applicable</strong> answers are kept out of the score.
             Questions that didn't apply to your situation are listed with the reason they were skipped.</p>
@@ -1141,6 +1214,8 @@
         applicability_reason: null,
         source_clause: sourceText(q) || null,
         normative_label: q.role === "readiness" ? "readiness" : normOf(q) === "required" ? "required" : normOf(q) === "context" ? "context/screening" : normOf(q),
+        weight: isScored(q) ? weightOf(q) : null,
+        core_requirement: !!q.critical,
         timestamp: (state.times && state.times[q.id]) || null,
         evidence_note: (state.notes && state.notes[q.id]) || null
       };
@@ -1204,8 +1279,21 @@
       summary: results.chapters.map((c) => ({
         chapter: ASSESSED.indexOf(c.ch) + 1, title: c.ch.title, part: c.ch.part,
         not_applicable: !!c.notApplicable, required_controls: c.total, implemented: c.met, partial: c.partial,
-        missing: c.missing, unknown: c.unsure, not_applicable_answers: c.na, recommended_items: c.recs.length
+        missing: c.missing, unknown: c.unsure, not_applicable_answers: c.na, recommended_items: c.recs.length,
+        maturity_index: c.notApplicable || c.insufficient ? null : Math.round((c.avg / 3) * 100),
+        maturity_band: c.notApplicable || c.insufficient ? null : c.maturity.label,
+        major_nonconformities: c.notApplicable ? 0 : c.majors.length
       })),
+      overall: {
+        maturity_index: results.insufficient ? null : Math.round((results.avg / 3) * 100),
+        maturity_band: results.insufficient ? null : results.maturity.label,
+        band_before_cap: results.insufficient ? null : results.uncapped.label,
+        major_nonconformities: results.majors.map((m) => ({
+          type: m.kind, question_id: m.q ? m.q.id : null, topic: m.q ? m.q.topic : "Whole area not established",
+          chapter: ASSESSED.indexOf(m.ch) + 1, gate_question_id: m.gate ? m.gate.id : null
+        })),
+        core_requirements_not_verified: results.criticalUnsure.map((i) => i.q.id)
+      },
       records,
       disclaimer: S.screeningDisclaimer
     };
@@ -1226,11 +1314,41 @@
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   }
 
+  function majorsHtml(R) {
+    if (R.insufficient || (!R.majors.length && !R.criticalUnsure.length)) return "";
+    const chLabel = (ch) => `Chapter ${ASSESSED.indexOf(ch) + 1} · ${esc(ch.title)}`;
+    const item = (m) => {
+      if (m.kind === "area")
+        return `<li class="gap"><div class="gap-head"><span class="tag tag-major">Major</span><span class="gap-topic">Whole area not established</span></div>
+          <p class="gap-current">${chLabel(m.ch)} scores “${esc(maturityFor(0).label)}” overall.</p></li>`;
+      const why = m.kind === "gated"
+        ? `Not in place: “${esc(m.gate.topic)}” was answered no, so this wasn't asked.`
+        : `<span class="k">Now</span>${esc((m.answerText || [])[0] || "")}`;
+      return `<li class="gap"><div class="gap-head"><span class="tag tag-major">Major</span><span class="gap-topic">${esc(m.q.topic)}</span>${refTag(m.q.ref)}</div>
+        <p class="gap-current">${why}</p><p class="majors-ch">${chLabel(m.ch)}</p></li>`;
+    };
+    const unsure = R.criticalUnsure.map((i) => `<li class="gap"><div class="gap-head"><span class="tag tag-unsure">Not sure</span><span class="gap-topic">${esc(i.q.topic)}</span>${refTag(i.q.ref)}</div>
+        <p class="majors-ch">${chLabel(i.q.chapter)}</p></li>`).join("");
+    return `<section class="majors ${R.majors.length ? "" : "majors-unsure-only"}">
+      ${R.majors.length ? `<h2 class="majors-title">Major nonconformities · ${R.majors.length}</h2>
+      <p class="majors-lead">A core requirement is missing outright${R.majors.some((m) => m.kind === "area") ? ", or a whole area is not established" : ""}.
+        ${CAP_BAND ? `While any of these remain, the result can't be rated above “${esc(CAP_BAND.label)}”, whatever the maturity index.` : ""}</p>
+      <ul class="gaps majors-list">${R.majors.map(item).join("")}</ul>` : ""}
+      ${unsure ? `<p class="gaps-title">Core requirements not verified · ${R.criticalUnsure.length}</p>
+      <p class="majors-lead">You weren't sure about these. If any is not in place, it is a major nonconformity.</p>
+      <ul class="gaps side-list">${unsure}</ul>` : ""}
+    </section>`;
+  }
+
   function summarySentence(R) {
     if (R.insufficient)
       return "Too few answers could be verified to give a score. Start by identifying who owns each of these areas and what evidence exists.";
     const app = R.chapters.filter((c) => !c.notApplicable && c.total > 0);
     const parts = [];
+    if (R.majors.length) {
+      const n = R.majors.length;
+      parts.push(`${n} major nonconformit${n > 1 ? "ies" : "y"} found${R.capped ? `, so the result is capped at <strong>${esc(R.maturity.label)}</strong> although the maturity index alone would put it at ${esc(R.uncapped.label)}` : ""}.`);
+    }
     if (R.met === R.total) parts.push("Every verified requirement is reported as documented and implemented. The next step is making sure the evidence would stand up to an external review.");
     else if (R.avg < 0.75) parts.push("Core quality management processes are largely not yet in place across the areas assessed. The gap list below is a reasonable starting backlog.");
     else if (app.length > 1) {
@@ -1247,12 +1365,12 @@
   function summaryTable(R) {
     const rows = R.chapters.map((c) => {
       const n = ASSESSED.indexOf(c.ch) + 1;
-      if (c.notApplicable) return `<tr class="row-na"><td>${n}</td><td>${esc(c.ch.title)}</td><td colspan="6">Not applicable</td></tr>`;
+      if (c.notApplicable) return `<tr class="row-na"><td>${n}</td><td>${esc(c.ch.title)}</td><td colspan="7">Not applicable</td></tr>`;
       const recIn = c.recs.filter((x) => x.status === "scored" && x.score >= 3 - 1e-9).length;
-      return `<tr><td>${n}</td><td>${esc(c.ch.title)}</td><td>${c.total}</td><td>${c.met}</td><td>${c.partial}</td><td>${c.missing}</td><td>${c.unsure}</td><td>${c.recs.length ? recIn + " / " + c.recs.length : "–"}</td></tr>`;
+      return `<tr><td>${n}</td><td>${esc(c.ch.title)}</td><td>${c.total}</td><td>${c.met}</td><td>${c.partial}</td><td>${c.missing}</td><td>${c.majors.length ? `<strong class="major-n">${c.majors.length}</strong>` : "–"}</td><td>${c.unsure}</td><td>${c.recs.length ? recIn + " / " + c.recs.length : "–"}</td></tr>`;
     }).join("");
     return `<div class="table-wrap"><table class="sumtable">
-      <thead><tr><th>#</th><th>Chapter</th><th title="Applicable required controls">Required</th><th>Met</th><th>Partial</th><th>Missing</th><th>Not sure</th><th title="Recommended or optional practices in place">Recommended</th></tr></thead>
+      <thead><tr><th>#</th><th>Chapter</th><th title="Applicable required controls">Required</th><th>Met</th><th>Partial</th><th>Missing</th><th title="Major nonconformities">Major</th><th>Not sure</th><th title="Recommended or optional practices in place">Recommended</th></tr></thead>
       <tbody>${rows}</tbody></table></div>`;
   }
 
@@ -1291,7 +1409,7 @@
     let body = "";
     const gateItems = c.gateGaps.map((g) => `
           <li class="gap">
-            <div class="gap-head"><span class="tag tag-missing">Missing</span><span class="gap-topic">${esc(g.gate.topic)}</span>${refTag(g.gate.ref)}</div>
+            <div class="gap-head"><span class="tag tag-missing">Missing</span>${g.gate.critical ? `<span class="tag tag-major">Major nonconformity</span>` : ""}<span class="gap-topic">${esc(g.gate.topic)}</span>${refTag(g.gate.ref)}</div>
             <p class="gap-current">No established process is in place, so ${g.count === 1 ? "the 1 detailed requirement" : `the ${g.count} detailed requirements`} here ${g.count === 1 ? "was" : "were"} not assessed and count${g.count === 1 ? "s" : ""} as unmet.</p>
             ${g.readiness ? `<p class="readiness"><span>Implementation plan</span><strong>${esc(g.readiness)}</strong></p>` : ""}
           </li>`).join("");
@@ -1305,7 +1423,7 @@
     if (c.unsureItems.length) {
       body += `<p class="gaps-title">Not verified · ${c.unsureItems.length}</p>
         <ul class="gaps side-list">${c.unsureItems
-          .map((i) => `<li class="gap"><div class="gap-head"><span class="tag tag-unsure">Not sure</span><span class="gap-topic">${esc(i.q.topic)}</span>${refTag(i.q.ref)}</div>
+          .map((i) => `<li class="gap"><div class="gap-head"><span class="tag tag-unsure">Not sure</span>${i.q.critical ? `<span class="tag tag-key">Core requirement</span>` : ""}<span class="gap-topic">${esc(i.q.topic)}</span>${refTag(i.q.ref)}</div>
             <p class="gap-current">Confirm who owns this and what evidence exists.</p></li>`)
           .join("")}</ul>`;
     }
@@ -1339,7 +1457,7 @@
       ? `<span class="badge tone-none">No applicable requirements</span>`
       : c.insufficient
       ? `<span class="badge tone-none">Not verified</span>`
-      : `<span class="badge tone-${c.maturity.tone}">${esc(c.maturity.label)}${c.provisional ? " · provisional" : ""}</span>`;
+      : `<span class="badge tone-${c.maturity.tone}">${esc(c.maturity.label)}${c.capped ? " · capped" : ""}${c.provisional ? " · provisional" : ""}</span>`;
 
     return `
       <article class="chapter">
@@ -1383,7 +1501,7 @@
     const key = g.q.key ? `<p class="key-note">${esc(g.q.keyNote || "Explicitly required by the standard.")}</p>` : "";
     return `
       <li class="gap ${g.q.key ? "is-key" : ""}">
-        <div class="gap-head"><span class="tag tag-${g.sev.key}">${g.sev.label}</span>${g.q.key ? `<span class="tag tag-key">Explicit requirement</span>` : ""}<span class="gap-topic">${esc(g.q.topic)}</span>${refTag(g.q.ref)}</div>
+        <div class="gap-head"><span class="tag tag-${g.sev.key}">${g.sev.label}</span>${g.q.critical ? (g.score === 0 ? `<span class="tag tag-major">Major nonconformity</span>` : `<span class="tag tag-key">Core requirement</span>`) : ""}${g.q.key ? `<span class="tag tag-key">Explicit requirement</span>` : ""}<span class="gap-topic">${esc(g.q.topic)}</span>${refTag(g.q.ref)}</div>
         ${detail}${key}
       </li>`;
   }

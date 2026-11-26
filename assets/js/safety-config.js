@@ -95,8 +95,6 @@ window.SAFETY = {
     "8.4": "Testing conditions documented for reproducibility",
     "8.5": "Validation against intended purpose",
     "8.6": "Timing of validation",
-    "8.7": "Acceptance criteria for test results",
-    "8.8": "Residual risk evaluation after validation",
     "8.9": "Recording test results and corrective action"
   },
 
@@ -137,7 +135,6 @@ window.SAFETY = {
       title: "Hallucination / incorrect outputs",
       what: "The system may produce confident but wrong outputs.",
       tags: {
-        "8.7":    1.0,  // Acceptance limits define how much error is tolerated
         "8.3D":   0.6,  // Numerical limits in test plans make accuracy checkable
         "8.5":    0.6,  // Validation checks outputs are fit for the intended purpose
         "8.2":    0.6,  // Verification against specs catches outputs outside specified behaviour
@@ -225,11 +222,9 @@ window.SAFETY = {
       tags: {
         "8.5":    1.0,  // Validation against intended purpose is what exposes passing-the-spec-but-missing-the-goal
         "8.3A":   0.6,  // Tying verification to intended purpose, not only specs, narrows the proxy gap
-        "8.8":    0.6,  // Residual risk evaluation from validation results forces a look at goal fit
         "8.6A":   0.3,  // Validating during development catches proxy optimisation early
         "8.6B":   0.3,  // Validation after development checks the finished system against purpose
         "8.6C":   0.3,  // Validation before release is the last check on goal fit
-        "8.7":    0.3,  // Acceptance criteria help, but can themselves be proxies
         "5.7":    0.3,  // Affected persons can reveal mismatch between proxy and real goal
         "5.8B":   0.3,  // Complaints/incidents reveal real-world goal failures
         "5.2D":   0.3   // Operational risk assessment can catch goal mismatch in use

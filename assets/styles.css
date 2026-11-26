@@ -230,6 +230,14 @@ a:hover { color: var(--blue-strong); }
 .option-row.is-na .option-mark { opacity: 0.4; }
 .qhelp { font-size: 14px; color: var(--text-2); background: var(--blue-50); border: 1px solid var(--blue-100); border-radius: 10px; padding: 10px 14px; margin: -8px 0 22px; }
 
+/* Hover / tap definitions for terms in a question (questions.js: terms) */
+.term-wrap { position: relative; }
+.term { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; text-align: inherit; cursor: help; text-decoration: underline dotted var(--blue); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.term:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 3px; }
+.term-tip { visibility: hidden; opacity: 0; position: absolute; left: 0; top: calc(100% + 8px); z-index: 30; width: max-content; max-width: min(360px, calc(100vw - 24px)); background: var(--text); color: #fff; font-size: 14px; font-weight: 400; line-height: 1.45; letter-spacing: normal; padding: 10px 13px; border-radius: var(--radius-sm); box-shadow: var(--shadow); transition: opacity 0.12s; pointer-events: none; }
+.term-wrap:hover .term-tip, .term:focus-visible + .term-tip, .term-wrap.open .term-tip { visibility: visible; opacity: 1; }
+@media print { .term { text-decoration: none; } .term-tip { display: none; } }
+
 .qnav { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--line); }
 
 /* ==========================================================================
@@ -315,6 +323,15 @@ a:hover { color: var(--blue-strong); }
 .tag-unsure   { background: var(--bg); color: var(--text-3); box-shadow: inset 0 0 0 1px var(--line-strong); }
 .tag-na       { background: var(--surface-2); color: var(--text-3); }
 .tag-key      { background: var(--bg); color: var(--blue-strong); box-shadow: inset 0 0 0 1px var(--blue-200); }
+
+/* Major nonconformities (results) */
+.tag-major { background: var(--warn-text); color: #fff; }
+.majors { border: 1px solid var(--warn-text); background: var(--warn-bg); border-radius: var(--radius); padding: 18px 22px; margin: 0 0 22px; }
+.majors.majors-unsure-only { border-color: var(--line-strong); background: var(--surface); }
+.majors-title { font-size: 18px; font-weight: 650; color: var(--warn-text); margin: 0 0 6px; }
+.majors-lead { font-size: 14px; color: var(--text-2); margin: 0 0 12px; }
+.majors-ch { font-size: 13px; color: var(--text-3); margin: 4px 0 0; }
+.major-n { color: var(--warn-text); }
 .key-note { font-size: 13.5px; color: var(--blue-strong); margin-top: 8px; }
 .side-list .gap-topic { font-weight: 520; color: var(--text-2); }
 .chapter-na { background: var(--surface); }
