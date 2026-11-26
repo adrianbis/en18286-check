@@ -514,63 +514,92 @@
     const saved = store.get();
     const hasProgress = saved && saved.answers && Object.keys(saved.answers).length > 0 && !saved.completed;
 
-    let n = 0;
-    const partsHtml = ["A", "B", "C"].map((p) => {
-      const chs = ASSESSED.filter((c) => c.part === p);
-      if (!chs.length) return "";
-      const P = (S.parts || {})[p] || { title: "Part " + p };
-      return `
-        <h3 class="part-title">${esc(P.title)}${P.intro ? `<span>${esc(P.intro)}</span>` : ""}</h3>
-        <ol class="areas">${chs.map((ch) => {
-          n = ASSESSED.indexOf(ch) + 1;
-          return `<li class="area"><span class="area-num">${String(n).padStart(2, "0")}</span><div><h3>${esc(ch.title)}</h3><p>${esc(ch.intro)}</p></div></li>`;
-        }).join("")}</ol>`;
-    }).join("");
+    // Flow strip: profile, then the three parts, with chapter ranges
+    const stages = [{ key: "P", title: "Profile", sub: ["Not scored"], text: "Decides whether the requirements appear to apply." }]
+      .concat(["A", "B", "C"].map((p) => {
+        const chs = ASSESSED.filter((c) => c.part === p);
+        if (!chs.length) return null;
+        const P = (S.parts || {})[p] || { title: "Part " + p };
+        const first = ASSESSED.indexOf(chs[0]) + 1, last = ASSESSED.indexOf(chs[chs.length - 1]) + 1;
+        const [label, name] = String(P.title).split(/\s+—\s+/);
+        return { key: p, title: name || label, sub: [name ? label : "", `chapter${first === last ? "" : "s"} ${first}${first === last ? "" : "–" + last}`].filter(Boolean), text: P.intro || "" };
+      }).filter(Boolean));
+    const flowHtml = stages.map((st, i) => `
+        ${i ? `<span class="flow-arrow" aria-hidden="true">→</span>` : ""}
+        <li class="flow-step"><h3>${esc(st.title)} <span class="flow-sub">${st.sub.map((x) => `<span class="nowrap">${esc(x)}</span>`).join(" · ")}</span></h3><p>${esc(st.text)}</p></li>`).join("");
+
+    const chaptersHtml = ASSESSED.map((ch, i) => `
+        <li class="cover"><span class="cover-num">${String(i + 1).padStart(2, "0")}</span><h3>${esc(ch.title)}</h3><p>${esc(ch.intro)}</p></li>`).join("");
 
     render(`
-      <section class="intro">
-        <p class="eyebrow">EU AI Act · Quality management self-assessment</p>
-        <h1>How ready is your AI quality management system?</h1>
-        <p class="lead">A structured self-assessment for organisations with high-risk AI systems, built against
-          <strong>${esc(S.standardShort)}</strong>, the European standard for quality management systems under the EU AI Act.
-          Start with a short company profile and applicability check, answer the company-level questions once, then
-          assess one AI system. You get a gap report you can act on and share.</p>
-
-        <ul class="meta">
-          <li><span class="meta-k">${ASSESSED.length}</span> chapters in 3 parts</li>
-          <li>up to <span class="meta-k">${MAX_QUESTIONS}</span> questions, fewer with branching</li>
-          <li><span class="meta-k">~45</span> minutes · save and resume</li>
-          <li><span class="meta-k">0</span> data collected</li>
-        </ul>
-
-        <div class="start-card">
-          <label class="field">
-            <span class="field-label">Assessment label <span class="optional">optional</span></span>
-            <input id="label" type="text" maxlength="80" placeholder="e.g. Company name, or the AI system you're assessing" value="${esc(hasProgress ? saved.label || "" : "")}" />
-            <span class="field-hint">Shown on your report and share link. Nothing is sent to us.</span>
-          </label>
-          <div class="actions">
-            <button class="btn btn-primary" id="start">${hasProgress ? "Start over" : "Start the assessment"}</button>
-            ${hasProgress ? `<button class="btn btn-secondary" id="resume">Resume where you left off</button>` : ""}
+      <section class="intro hero">
+        <div class="hero-art" aria-hidden="true">
+          <img src="assets/img/hero-cubes.webp" srcset="assets/img/hero-cubes-900.webp 900w, assets/img/hero-cubes.webp 1800w" sizes="(max-width: 1000px) 100vw, 54vw" alt="" width="1800" height="1602" fetchpriority="high" decoding="async" />
+        </div>
+        <div class="hero-text">
+          <p class="eyebrow">EU AI Act · Quality management self-assessment</p>
+          <h1>How ready is your AI quality management system?</h1>
+          <p class="hero-sub">A free self-assessment for providers of high-risk AI systems against
+            <span class="nowrap">${esc(S.standardShort)}</span>, the quality management system standard for the EU AI Act.</p>
+          <div class="start-card">
+            <label class="field">
+              <span class="field-label">Assessment label <span class="optional">optional</span></span>
+              <input id="label" type="text" maxlength="80" placeholder="e.g. Company name, or the AI system you're assessing" value="${esc(hasProgress ? saved.label || "" : "")}" />
+              <span class="field-hint">Shown on your report and share link. Nothing is sent to us.</span>
+            </label>
+            <div class="actions">
+              <button class="btn btn-primary" id="start">${hasProgress ? "Start over" : "Start the assessment"}</button>
+              ${hasProgress ? `<button class="btn btn-secondary" id="resume">Resume where you left off</button>` : ""}
+            </div>
           </div>
         </div>
+      </section>
 
+      <section class="band band-stats" aria-label="At a glance">
+        <ul class="meta">
+          <li><span class="meta-k">${ASSESSED.length}</span><span class="meta-l">chapters in 3 parts</span></li>
+          <li><span class="meta-k">${MAX_QUESTIONS}</span><span class="meta-l">questions at most, fewer with branching</span></li>
+          <li><span class="meta-k">~45</span><span class="meta-l">minutes · save and resume</span></li>
+          <li><span class="meta-k">0</span><span class="meta-l">data collected</span></li>
+        </ul>
+      </section>
+
+      <section class="band band-alt statement">
+        <p class="statement-big">A structured self-assessment for organisations with high-risk AI systems, built against
+          ${esc(S.standardShort)}, the European standard for quality management systems under the EU AI Act.</p>
+        <p class="statement-body">Start with a short company profile and applicability check, answer the company-level questions once, then
+          assess one AI system. You get a gap report you can act on and share.</p>
+      </section>
+
+      <section class="band">
+        <h2 class="section-title">How it runs</h2>
+        <ol class="flow">${flowHtml}</ol>
+      </section>
+
+      <section class="band">
+        <h2 class="section-title">What's covered</h2>
+        <ol class="covers">${chaptersHtml}</ol>
+      </section>
+
+      <section class="band band-alt">
         <div class="privacy-note">
           <p class="note-title">Privacy</p>
           <p>Your answers are kept only in this browser so you can resume. Contact details are optional. Share links carry
             your multiple-choice answers and label only — never your company profile text, contact details, AI system
             description or evidence notes. Nothing is shared or exported unless you choose to, and you'll be asked to confirm first.</p>
         </div>
-
-        <h2 class="section-title">What's covered</h2>
-        <div class="part-block"><h3 class="part-title">Company Profile & Applicability<span>Not scored. Decides whether the requirements appear to apply.</span></h3></div>
-        ${partsHtml}
-
         <p class="disclaimer">This tool is an indicative self-assessment. It is not a conformity assessment, an audit, or legal advice.
           Requirements are written mainly for providers; deployers are not marked down for activities their provider controls.
           ${esc(S.reportDisclaimer)}</p>
+        <p class="band-cta"><button class="btn btn-secondary" type="button" id="start-again">Start the assessment</button></p>
       </section>
     `);
+
+    // The lower call to action takes you back to the start card
+    document.getElementById("start-again").addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      document.getElementById("label").focus({ preventScroll: true });
+    });
 
     document.getElementById("start").addEventListener("click", () => {
       if (hasProgress && !confirm("Start over? Your saved answers will be cleared from this browser.")) return;
