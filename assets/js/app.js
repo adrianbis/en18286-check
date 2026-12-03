@@ -77,7 +77,7 @@
   const truncate = (s, n) => (s && s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s || "");
   const sourceText = (q) => (q.source ? q.source : q.ref ? S.refPrefix + q.ref : (S.extraSources || {})[q.id] || "");
   const NORM_LABEL = {
-    required: "Required (shall)",
+    required: "Required",
     recommended: "Recommended (should)",
     optional: "Optional (may)",
     context: "Context / screening",
@@ -498,7 +498,10 @@
   const shareUrl = () => location.href.split("#")[0] + "#r=" + encodeResult();
 
   // ---------- Views ---------------------------------------------------------
-  function render(html) {
+  function render(html, opts) {
+    // The page footer carries the disclaimer. It is hidden on question screens
+    // (except the last one) and shown on the start page, screening and results.
+    document.body.classList.toggle("on-question", !!(opts && opts.question));
     app.innerHTML = html;
     app.focus({ preventScroll: true });
     window.scrollTo({ top: 0 });
@@ -551,6 +554,8 @@
               <button class="btn btn-primary" id="start">${hasProgress ? "Start over" : "Start the assessment"}</button>
               ${hasProgress ? `<button class="btn btn-secondary" id="resume">Resume where you left off</button>` : ""}
             </div>
+            <p class="si-notice start-disclaimer" role="note">Indicative self-assessment — not legal advice or a conformity assessment.
+              Your answers stay in your browser. No cookies, no tracking.</p>
           </div>
         </div>
       </section>
@@ -735,7 +740,7 @@
           </div>
         </article>
       </section>
-    `);
+    `, { question: !isLast });
 
     const nextBtn = document.getElementById("next");
     const evidence = document.getElementById("evidence");
@@ -1109,7 +1114,7 @@
             compliance failures. <strong>Not verified</strong> ("Not sure") and <strong>not applicable</strong> answers are kept out of the score.
             Questions that didn't apply to your situation are listed with the reason they were skipped.</p>
           <p class="disclaimer">Indicative self-assessment only. A good result is not certification, conformity, or proof that an AI system is safe.
-            Not a conformity assessment, audit or legal advice. Clause references follow the final draft text (FprEN 18286:2026)
+            Not a conformity assessment, audit or legal advice. Clause references were prepared from the final draft of EN 18286:2026
             and should be checked against the published edition.</p>
         </section>
       </section>
@@ -1293,7 +1298,7 @@
       tool: S.siteName,
       assessment_version: DATA.version,
       standard: S.standard,
-      clause_references: "FprEN 18286:2026 final draft — check against the published edition",
+      clause_references: "Prepared from the final draft of EN 18286:2026 — check against the published edition",
       exported_at: new Date().toISOString(),
       completed_on: state.date || null,
       label: state.label || null,

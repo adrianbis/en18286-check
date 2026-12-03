@@ -1,6 +1,6 @@
 # Coverage audit — EN 18286 Readiness Check v4
 
-Generated from the `ref` fields in `assets/js/questions.js`. Clause numbers follow the FprEN 18286:2026 final draft.
+Generated from the `ref` fields in `assets/js/questions.js`. Clause numbers were prepared from the final draft of EN 18286:2026.
 
 **Status:** each clause group in the specification (section 6) is mapped to at least one question or an explicit applicability rule. This table was built from the clause references, **not** from a line-by-line read of every "shall" in the draft text, which was not available when it was produced. Acceptance criterion 3 ("all shall obligations mapped") still needs that check against the draft.
 

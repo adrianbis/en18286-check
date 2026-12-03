@@ -1,6 +1,6 @@
 # EN 18286 Readiness Check
 
-A self-assessment for providers of high-risk AI systems against **BS EN 18286:2026 — Artificial intelligence. Quality management system for EU AI Act regulatory purposes**.
+A self-assessment for providers of high-risk AI systems against **EN 18286:2026 — Artificial intelligence — Quality management system for EU AI Act regulatory purposes**.
 
 Plain static site: HTML, CSS and vanilla JavaScript. No build step, no framework, no backend, no cookies, no third-party requests (the font is self-hosted).
 
@@ -59,7 +59,7 @@ Everything is in `assets/js/questions.js`; a reference of every field is at the 
 
 - **Change wording:** edit the `text` of a question or option.
 - **Hover definitions:** add `terms: [{ term: "words in the question", text: "definition" }]` to a question; the words are underlined and the definition shows on hover, keyboard focus or tap.
-- **Add a question:** copy an existing question block, give it a new unique `id`, and add the same `showIf` as its neighbours if it should be skipped when no process exists. Every question needs a `ref` (clause) or `source`; it's shown under the question as "Source: FprEN 18286:2026, § …".
+- **Add a question:** copy an existing question block, give it a new unique `id`, and add the same `showIf` as its neighbours if it should be skipped when no process exists. Every question needs a `ref` (clause) or `source`; it's shown under the question as "Source: EN 18286:2026, § …".
 - **Free-text questions:** `type: "text" | "longtext" | "email" | "url" | "country"`, with `optional: true` to allow skipping and `personal: true` for contact details.
 - **Add a chapter:** copy a whole chapter block. The intro page, stepper and results pick it up automatically.
 - **Branching:** `showIf: { question: "5.1", not: ["B"] }` shows a question unless 5.1 was answered B; `is: ["B"]` shows it only if it was.

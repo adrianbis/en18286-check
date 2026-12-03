@@ -23,8 +23,8 @@
      terms     Optional hover/tap definitions for words in the question text:
                [{ term: "exact words in text", text: "definition" }]. The words
                are underlined and show the definition on hover, focus or tap.
-     ref       FprEN 18286 clause reference, shown under the question as
-               "Source: FprEN 18286:2026, <ref>" and in the results.
+     ref       EN 18286 clause reference, shown under the question as
+               "Source: EN 18286:2026, <ref>" and in the results.
      source    Use instead of ref when the source is not the standard
                (e.g. "EU AI Act Arts. 3, 16"). Shown as "Source: <source>".
      optional  Free-text / profile questions only: the user may skip it.
@@ -149,11 +149,11 @@
 
     settings: {
       siteName: "EN 18286 Readiness Check",
-      standard: "BS EN 18286:2026 — Artificial intelligence. Quality management system for EU AI Act regulatory purposes",
-      standardShort: "BS EN 18286:2026",
-      // Clause notes are shown with this prefix until checked against the published edition.
-      refPrefix: "FprEN 18286:2026, ",
-      refPrefixShort: "FprEN ",
+      standard: "EN 18286:2026 — Artificial intelligence — Quality management system for EU AI Act regulatory purposes",
+      standardShort: "EN 18286:2026",
+      // Prefix shown before clause references ("Source: EN 18286:2026, § …").
+      refPrefix: "EN 18286:2026, ",
+      refPrefixShort: "EN ",
       showClauseRefsInResults: true,
 
       // Applicability: which answer to the role question means "deployer only".
@@ -233,13 +233,13 @@
           {
             id: "P04", type: "single", role: "context", optional: true, topic: "Main industry", text: "Main industry",
             options: [
-              { id: "A", text: "Technology / software", label: "Technology / software" },
+              { id: "G", text: "Public sector", label: "Public sector" },
+              { id: "E", text: "Education", label: "Education" },
               { id: "B", text: "Finance", label: "Finance" },
               { id: "C", text: "Healthcare", label: "Healthcare" },
-              { id: "D", text: "Manufacturing", label: "Manufacturing" },
-              { id: "E", text: "Education", label: "Education" },
               { id: "F", text: "HR", label: "HR" },
-              { id: "G", text: "Public sector", label: "Public sector" },
+              { id: "D", text: "Manufacturing", label: "Manufacturing" },
+              { id: "A", text: "Technology / software", label: "Technology / software" },
               { id: "H", text: "Transport", label: "Transport" },
               { id: "I", text: "Other", label: "Other" }
             ]
@@ -386,7 +386,7 @@
             options: CONTEXT_YN
           },
           {
-            id: "P16", type: "multi", role: "context", source: "Context only; FprEN 18286:2026, §§ 4.1, 4.3",
+            id: "P16", type: "multi", role: "context", source: "Context only; EN 18286:2026, §§ 4.1, 4.3",
             topic: "Existing management systems",
             text: "Does your company already have a quality management system (QMS) — a set of policies, responsibilities and procedures for managing and checking the quality of its work?",
             options: [
@@ -535,11 +535,11 @@
             text: "Which of these topics does the strategy cover?",
             options: [
               { id: "A", text: "Meeting the AI Act's requirements for AI systems (e.g. risk management, data governance, human oversight)", required: true },
-              { id: "B", text: "Monitoring AI systems after release (post-market monitoring)", required: true },
-              { id: "C", text: "Handling and reporting serious incidents", required: true },
               { id: "D", text: "Data management", required: true },
               { id: "E", text: "Conformity assessment — how the company will show its AI systems comply before release", required: true },
               { id: "F", text: "Managing changes to AI systems", required: true },
+              { id: "B", text: "Monitoring AI systems after release (post-market monitoring)", required: true },
+              { id: "C", text: "Handling and reporting serious incidents", required: true },
               { id: "G", text: "None", exclusive: true },
               { id: "H", text: "Not sure", exclusive: true, unsure: true }
             ]
@@ -837,9 +837,9 @@
           options: [
             { id: "A", text: "Injury or damage to the health of a person or groups of persons", required: true },
             { id: "B", text: "Interference with fundamental rights", required: true },
+            { id: "E", text: "Tangible or intangible interference with fundamental rights, including physical, psychological, societal or economic interference", required: true },
             { id: "C", text: "Damage to property or the environment that can result in harm to health or interference with fundamental rights", required: true },
             { id: "D", text: "Disruption or destruction of critical infrastructure that can result in harm to health or interference with fundamental rights", required: true },
-            { id: "E", text: "Tangible or intangible interference with fundamental rights, including physical, psychological, societal or economic interference", required: true },
             { id: "F", text: "None of the above", exclusive: true },
             { id: "G", text: "Not sure.", exclusive: true, unsure: true }
           ]
@@ -850,10 +850,10 @@
           topic: "Risk and mitigation documentation",
           text: "How does your company document identified AI-related risks and corresponding mitigation measures?",
           options: [
-            { id: "A", text: "Risks are recorded informally, without a consistent documentation approach.", score: 1 },
-            { id: "B", text: "Risks are documented for individual AI systems, using defined procedures.", score: 2 },
-            { id: "C", text: "Risks are not documented.", score: 0 },
             { id: "D", text: "Risks are maintained in a structured risk register or equivalent system, with assigned responsibilities and mitigation measures.", score: 3 },
+            { id: "B", text: "Risks are documented for individual AI systems, using defined procedures.", score: 2 },
+            { id: "A", text: "Risks are recorded informally, without a consistent documentation approach.", score: 1 },
+            { id: "C", text: "Risks are not documented.", score: 0 },
             { id: "E", text: "Not sure.", unsure: true }
           ]
         },
@@ -863,10 +863,10 @@
           topic: "Selection and approval of risk controls",
           text: "How does your company select, review and approve measures to control identified AI-related risks?",
           options: [
+            { id: "D", text: "Risk control measures are selected through a defined process and approved by personnel with assigned responsibilities and authority.", score: 3 },
+            { id: "C", text: "Risk control measures are reviewed by relevant teams, but approval responsibilities are not formally assigned.", score: 2 },
             { id: "A", text: "Risk control measures are selected and approved informally, without defined responsibilities.", score: 1 },
             { id: "B", text: "Risk control measures are not systematically selected or approved.", score: 0 },
-            { id: "C", text: "Risk control measures are reviewed by relevant teams, but approval responsibilities are not formally assigned.", score: 2 },
-            { id: "D", text: "Risk control measures are selected through a defined process and approved by personnel with assigned responsibilities and authority.", score: 3 },
             { id: "E", text: "Not sure.", unsure: true }
           ]
         },
@@ -876,10 +876,10 @@
           topic: "Involvement of affected persons",
           text: "How does your company involve affected persons or their representatives when assessing AI-related risks?",
           options: [
-            { id: "A", text: "We consult affected persons occasionally, without a defined approach.", score: 1 },
             { id: "B", text: "We systematically consider whether consultation is needed and conduct it where relevant.", score: 3 },
-            { id: "C", text: "We do not consult affected persons or their representatives.", score: 0 },
             { id: "D", text: "We consult affected persons for selected high-impact AI systems, but not through a consistent process.", score: 2 },
+            { id: "A", text: "We consult affected persons occasionally, without a defined approach.", score: 1 },
+            { id: "C", text: "We do not consult affected persons or their representatives.", score: 0 },
             { id: "E", text: "Not sure.", unsure: true },
             { id: "F", text: "Not applicable — no consultation need has been identified following an assessment.", na: true }
           ]
@@ -963,10 +963,10 @@
           topic: "Verification against specifications",
           text: "What requirements and criteria does the company use to verify its AI systems?",
           options: [
-            { id: "A", text: "Tests are mainly exploratory, without predefined specifications.", score: 1 },
             { id: "B", text: "Tests systematically verify that the AI system meets its documented specifications.", score: 3 },
-            { id: "C", text: "Tests are based on informal technical expectations.", score: 1 },
             { id: "D", text: "Tests use documented specifications for some, but not all, relevant system components.", score: 2 },
+            { id: "C", text: "Tests are based on informal technical expectations.", score: 1 },
+            { id: "A", text: "Tests are mainly exploratory, without predefined specifications.", score: 1 },
             { id: "E", text: "Not sure.", unsure: true }
           ]
         },
@@ -1009,10 +1009,10 @@
           topic: "Validation against intended purpose",
           text: "How does your company validate that an AI system is capable of fulfilling its specified intended purpose?",
           options: [
-            { id: "A", text: "We rely mainly on developer judgement without a documented validation procedure.", score: 1 },
             { id: "B", text: "We validate against documented procedures, taking account of the instructions for use and technical documentation.", score: 3 },
-            { id: "C", text: "We do not conduct intended-purpose validation.", score: 0 },
             { id: "D", text: "We conduct validation tests, but do not consistently use documented procedures or system documentation.", score: 2 },
+            { id: "A", text: "We rely mainly on developer judgement without a documented validation procedure.", score: 1 },
+            { id: "C", text: "We do not conduct intended-purpose validation.", score: 0 },
             { id: "E", text: "Not sure.", unsure: true }
           ]
         },
@@ -1036,10 +1036,10 @@
           topic: "Recording results and corrective action",
           text: "How does your company record verification and validation outcomes and address identified problems?",
           options: [
-            { id: "A", text: "We record test results but do not consistently track follow-up actions.", score: 1 },
             { id: "B", text: "We retain documented results and conclusions and take necessary actions to address identified problems.", score: 3 },
-            { id: "C", text: "We do not systematically document results or corrective actions.", score: 0 },
             { id: "D", text: "We document results and follow-up actions for some AI systems only.", score: 2 },
+            { id: "A", text: "We record test results but do not consistently track follow-up actions.", score: 1 },
+            { id: "C", text: "We do not systematically document results or corrective actions.", score: 0 },
             { id: "E", text: "Not sure.", unsure: true }
           ]
         },
@@ -1119,10 +1119,10 @@
           text: "Does your company have a documented data management process for AI systems?",
           terms: [{ term: "documented data management process", text: "Written procedures, actually followed, for how data used by the AI system is handled across its lifecycle: which data is needed, how it is acquired, prepared, labelled, stored, kept and disposed of, and who is responsible for each step." }],
           options: [
-            { id: "A", text: "We manage data informally without documented procedures.", score: 1 },
             { id: "B", text: "We have documented and implemented data management processes.", score: 3 },
-            { id: "C", text: "We do not have a defined data management process.", score: 0 },
             { id: "D", text: "We have documented procedures, but they are not consistently implemented.", score: 2 },
+            { id: "A", text: "We manage data informally without documented procedures.", score: 1 },
+            { id: "C", text: "We do not have a defined data management process.", score: 0 },
             { id: "E", text: "Not sure.", unsure: true }
           ]
         },
@@ -1135,9 +1135,9 @@
             { id: "A", text: "Training data", required: true, providerOnly: true },
             { id: "B", text: "Validation data", required: true, providerOnly: true },
             { id: "C", text: "Testing data", required: true, providerOnly: true },
-            { id: "D", text: "Logging data", required: true },
-            { id: "E", text: "Input data", required: true },
             { id: "F", text: "Other data used to place an AI system on the market or put it into service", required: true, providerOnly: true },
+            { id: "E", text: "Input data", required: true },
+            { id: "D", text: "Logging data", required: true },
             { id: "G", text: "None of these data types", exclusive: true },
             { id: "H", text: "Not sure.", exclusive: true, unsure: true }
           ]
@@ -1155,9 +1155,9 @@
             { id: "D", text: "Data labelling", required: true, providerOnly: true },
             { id: "E", text: "Data filtration", required: true, providerOnly: true },
             { id: "F", text: "Data aggregation", required: true, providerOnly: true },
-            { id: "G", text: "Data retention", required: true },
-            { id: "H", text: "Data storage", required: true },
             { id: "I", text: "Other data operations performed before placing an AI system on the market or putting it into service", required: true, providerOnly: true },
+            { id: "H", text: "Data storage", required: true },
+            { id: "G", text: "Data retention", required: true },
             { id: "J", text: "None of these activities", exclusive: true },
             { id: "K", text: "Not sure.", exclusive: true, unsure: true }
           ]
@@ -1168,10 +1168,10 @@
           topic: "Data requirements per AI system",
           text: "How does your company define the data requirements for each AI system?",
           options: [
-            { id: "A", text: "Data requirements are identified informally by the technical team.", score: 1 },
             { id: "B", text: "Data requirements are defined, documented and applied for each relevant AI system.", score: 3 },
-            { id: "C", text: "Data requirements are not explicitly defined.", score: 0 },
             { id: "D", text: "Data requirements are documented for some AI systems but not consistently applied.", score: 2 },
+            { id: "A", text: "Data requirements are identified informally by the technical team.", score: 1 },
+            { id: "C", text: "Data requirements are not explicitly defined.", score: 0 },
             { id: "E", text: "Not sure.", unsure: true }
           ]
         },
@@ -1181,10 +1181,10 @@
           topic: "Regulatory compliance of data practices",
           text: "How does your company ensure that data management practices comply with applicable regulatory requirements?",
           options: [
-            { id: "A", text: "We address regulatory requirements only when an issue is identified.", score: 1 },
             { id: "B", text: "We maintain a documented compliance strategy that is applied through data management procedures.", score: 3 },
-            { id: "C", text: "We have not identified the applicable regulatory requirements.", score: 0 },
             { id: "D", text: "We have identified relevant requirements but have not fully integrated them into our procedures.", score: 2 },
+            { id: "A", text: "We address regulatory requirements only when an issue is identified.", score: 1 },
+            { id: "C", text: "We have not identified the applicable regulatory requirements.", score: 0 },
             { id: "E", text: "Not sure.", unsure: true }
           ]
         },
@@ -1194,10 +1194,10 @@
           topic: "Data management across the development lifecycle",
           text: "How does your company manage data across AI system design, development, verification and validation?",
           options: [
-            { id: "A", text: "Data management is addressed separately by teams without a consistent approach.", score: 1 },
             { id: "B", text: "Data management procedures are defined, documented and implemented across the relevant activities.", score: 3 },
-            { id: "C", text: "Data management is not systematically addressed during these activities.", score: 0 },
             { id: "D", text: "Data management procedures exist but cover only some relevant activities.", score: 2 },
+            { id: "A", text: "Data management is addressed separately by teams without a consistent approach.", score: 1 },
+            { id: "C", text: "Data management is not systematically addressed during these activities.", score: 0 },
             { id: "E", text: "Not sure.", unsure: true }
           ]
         },
@@ -1207,10 +1207,10 @@
           topic: "Data decommissioning",
           text: "How does your company handle data when it is no longer needed for the AI system?",
           options: [
-            { id: "A", text: "We retain data indefinitely without a defined review process.", score: 0 },
             { id: "B", text: "We apply documented destruction or archiving mechanisms, taking applicable regulatory requirements into account.", score: 3 },
-            { id: "C", text: "We delete data informally when storage is no longer needed.", score: 1 },
             { id: "D", text: "We have defined retention periods but no consistent destruction or archiving process.", score: 2 },
+            { id: "C", text: "We delete data informally when storage is no longer needed.", score: 1 },
+            { id: "A", text: "We retain data indefinitely without a defined review process.", score: 0 },
             { id: "E", text: "Not sure.", unsure: true },
             { id: "F", text: "Not applicable — no data decommissioning is currently required.", na: true }
           ]
@@ -1221,10 +1221,10 @@
           topic: "Evidence of implementation",
           text: "How does your company demonstrate that its data management processes have been implemented?",
           options: [
-            { id: "A", text: "We rely primarily on verbal explanations or informal records.", score: 1 },
             { id: "B", text: "We maintain documented procedures and relevant implementation records that can be reviewed.", score: 3 },
-            { id: "C", text: "We do not retain evidence of data management activities.", score: 0 },
             { id: "D", text: "We retain some records, but they are incomplete or inconsistent.", score: 2 },
+            { id: "A", text: "We rely primarily on verbal explanations or informal records.", score: 1 },
+            { id: "C", text: "We do not retain evidence of data management activities.", score: 0 },
             { id: "E", text: "Not sure.", unsure: true }
           ]
         },
@@ -1234,8 +1234,8 @@
           topic: "Plan for a data management process",
           text: "What is your company's current plan for establishing a documented AI data management process?",
           options: [
-            { id: "A", text: "We are evaluating possible approaches but have not made a decision.", readiness: "Evaluating approaches" },
             { id: "B", text: "We have no plans to establish a formal process.", readiness: "No plans" },
+            { id: "A", text: "We are evaluating possible approaches but have not made a decision.", readiness: "Evaluating approaches" },
             { id: "C", text: "We have approved a plan but have not started implementation.", readiness: "Plan approved, not started" },
             { id: "D", text: "We are currently implementing a formal process.", readiness: "Implementation under way" },
             { id: "E", text: "Not sure.", readiness: "Unknown", unsure: true }

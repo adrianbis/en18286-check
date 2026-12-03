@@ -876,3 +876,7 @@ a:hover { text-decoration-color: currentColor; }
   .hero-art, .band-cta { display: none; }
   .hero, .band { margin: 0; padding-left: 0; padding-right: 0; }
 }
+
+/* Disclaimer: shown in the start card; the page footer (same text) is hidden on question screens */
+.start-disclaimer { margin-top: 20px; font-size: 14px; }
+body.on-question .site-footer { display: none; }
